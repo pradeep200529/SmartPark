@@ -1,0 +1,36 @@
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const morgan = require('morgan');
+const connectDB = require('./config/db');
+
+const app = express();
+app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173', credentials: true }));
+app.use(express.json());
+app.use(morgan('dev'));
+
+app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
+app.use('/api/auth', require('./routes/authRoutes'));
+app.use('/api/slots', require('./routes/slotRoutes'));
+app.use('/api/bookings', require('./routes/bookingRoutes'));
+app.use('/api/pricing', require('./routes/pricingRoutes'));
+app.use('/api/payments', require('./routes/paymentRoutes'));
+app.use('/api/subscriptions', require('./routes/subscriptionRoutes'));
+app.use('/api/engagement', require('./routes/engagementRoutes'));
+app.use('/api/admin', require('./routes/adminRoutes'));
+
+app.use((err, _req, res, _next) => {
+  console.error(err);
+  res.status(err.status || 500).json({ message: err.message || 'Internal server error' });
+});
+
+const start = async () => {
+  await connectDB();
+  const port = process.env.PORT || 5000;
+  app.listen(port, () => console.log(`SmartPark server running on port ${port}`));
+};
+
+start().catch((error) => {
+  console.error('Failed to start server:', error.message);
+  process.exit(1);
+});
