@@ -7,7 +7,7 @@ const connectDB = async () => {
 
   if (!uri || uri.includes('YOUR_PASSWORD')) {
     throw new Error(
-      'MONGODB_URI is missing or contains a placeholder password. Set it to a valid MongoDB connection string in server/.env.'
+      'MONGODB_URI is missing or contains a placeholder password. Set it in server/.env for local development or your hosting provider environment settings for deployment.'
     );
   }
 
