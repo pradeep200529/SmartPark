@@ -9,13 +9,26 @@ const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
   .split(',')
   .map((origin) => origin.trim())
   .filter(Boolean);
-app.use(cors({
+app.use((req, res, next) => cors({
   origin: (origin, callback) => {
     if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+
+    let originHost;
+    try {
+      originHost = new URL(origin).host;
+    } catch {
+      return callback(new Error('Not allowed by CORS'));
+    }
+
+    const requestHosts = [req.get('x-forwarded-host'), req.get('host')]
+      .filter(Boolean)
+      .flatMap((host) => host.split(',').map((value) => value.trim()));
+    if (requestHosts.includes(originHost)) return callback(null, true);
+
     callback(new Error('Not allowed by CORS'));
   },
   credentials: true
-}));
+})(req, res, next));
 app.use(express.json());
 app.use(morgan('dev'));
 
