@@ -11,6 +11,24 @@ api.interceptors.request.use((config) => {
   else delete config.headers.Authorization;
   return config;
 });
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const message = error.response?.data?.message;
+    const authFailure = error.response?.status === 401 && (
+      message === 'Invalid or expired token'
+      || message === 'Authentication required'
+      || message === 'Account is unavailable'
+    );
+    if (authFailure) {
+      localStorage.removeItem('smartpark_token');
+      localStorage.removeItem('smartpark_user');
+      const loginPath = window.location.pathname.startsWith('/admin') ? '/admin-login' : '/login';
+      if (window.location.pathname !== loginPath) window.location.assign(loginPath);
+    }
+    return Promise.reject(error);
+  }
+);
 const localDateString = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const localTimeString = (date) => `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 const CAMPUS_ZONES = ['North Zone', 'South Zone', 'East Zone', 'West Zone'];
@@ -83,7 +101,15 @@ function PayButton({ orderPath, onPaid, label = 'Pay now' }) {
 
 const AuthContext = createContext(null);
 function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => JSON.parse(localStorage.getItem('smartpark_user')));
+  const [user, setUser] = useState(() => {
+    try {
+      const storedUser = localStorage.getItem('smartpark_user');
+      return storedUser ? JSON.parse(storedUser) : null;
+    } catch {
+      localStorage.removeItem('smartpark_user');
+      return null;
+    }
+  });
   const [token, setToken] = useState(() => localStorage.getItem('smartpark_token'));
   const login = (data) => {
     localStorage.setItem('smartpark_token', data.token);
@@ -1092,4 +1118,4 @@ function AppRoutes() {
   </Routes>;
 }
 
-export default function App(){return <AuthProvider><BrowserRouter><AppRoutes/></BrowserRouter></AuthProvider>}
+export default function App(){return <AuthProvider><BrowserRouter basename={import.meta.env.BASE_URL}><AppRoutes/></BrowserRouter></AuthProvider>}
