@@ -235,7 +235,16 @@ function AuthPage({ mode }) {
       const { data } = await api.post(endpoint, form);
       login(data);
       navigate(data.user.role === 'admin' ? '/admin' : '/dashboard');
-    } catch (e) { setError(e.response?.data?.message || 'Unable to continue'); }
+    } catch (e) {
+      setError(
+        e.response?.data?.message
+        || (e.code === 'ERR_NETWORK'
+          ? 'Cannot reach the server. Please check that the API is running and CORS allows this origin.'
+          : e.response?.status
+            ? `Request failed (HTTP ${e.response.status}). Check that VITE_API_URL points to your backend /api.`
+            : 'Unable to continue')
+      );
+    }
     finally { setLoading(false); }
   };
   return <div className="auth-page"><NavLink className="auth-logo" to="/"><Logo /></NavLink><div className="auth-card">
