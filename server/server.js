@@ -40,7 +40,11 @@ const start = async () => {
   app.listen(port, () => console.log(`SmartPark server running on port ${port}`));
 };
 
-start().catch((error) => {
-  console.error('Failed to start server:', error.message);
-  process.exit(1);
-});
+if (require.main === module) {
+  start().catch((error) => {
+    console.error('Failed to start server:', error.message);
+    process.exit(1);
+  });
+}
+
+module.exports = app;
