@@ -32,7 +32,17 @@ app.use((req, res, next) => cors({
 app.use(express.json());
 app.use(morgan('dev'));
 
-app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
+app.get('/api/health', async (_req, res, next) => {
+  try {
+    await connectDB();
+    res.json({ status: 'ok', database: 'connected' });
+  } catch (error) {
+    next(error);
+  }
+});
+app.use((_req, _res, next) => {
+  connectDB().then(() => next(), next);
+});
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/slots', require('./routes/slotRoutes'));
 app.use('/api/bookings', require('./routes/bookingRoutes'));
